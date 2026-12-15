@@ -3,7 +3,9 @@
   "name": "swiss-qrbill-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  // Served only on the custom domain; the workers.dev address is switched off.
+  "workers_dev": false,
+  "routes": [{ "pattern": "swissqr.dev", "custom_domain": true }],
   "preview_urls": false,
   // Privacy: no request logs or traces are kept by Cloudflare for this Worker.
   "observability": { "enabled": false },

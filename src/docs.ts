@@ -62,7 +62,7 @@ export const DOCS_HTML = `<!DOCTYPE html>
   <h2>API</h2>
   <h3><code>POST /v1/qrbill</code></h3>
   <p>Returns the payment part (210 × 105 mm) as <code>image/svg+xml</code>.</p>
-  <pre><code>curl -X POST https://YOUR-WORKER/v1/qrbill \\
+  <pre><code>curl -X POST https://swissqr.dev/v1/qrbill \\
   -H "Content-Type: application/json" \\
   -o qr-bill.svg \\
   -d '{

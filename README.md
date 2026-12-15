@@ -3,12 +3,12 @@
 A small, free, open-source API that turns invoice data (JSON) into the Swiss QR-bill payment part (SVG). Runs on Cloudflare Workers.
 
 ```bash
-curl -X POST https://swiss-qrbill-api.kkirner92.workers.dev/v1/qrbill \
+curl -X POST https://swissqr.dev/v1/qrbill \
   -H "Content-Type: application/json" -o qr-bill.svg \
   -d '{"currency":"CHF","amount":450,"creditor":{"account":"CH93 0076 2011 6238 5295 7","name":"Muster AG","address":"Musterstrasse","buildingNumber":"7","zip":"3011","city":"Bern","country":"CH"},"message":"Invoice 2026-042"}'
 ```
 
-Full field reference and a "try it" form are on the root page (`/`).
+Live at **https://swissqr.dev**, with the full field reference and a "try it" form.
 
 ## Endpoints
 
@@ -26,6 +26,7 @@ Full field reference and a "try it" form are on the root page (`/`).
 - **Limits:** 16 KB body limit, JSON content type required, 60 requests/minute per IP (Workers rate limiting binding).
 - **No leaks:** errors return clear validation messages, never stack traces or internals. `Cache-Control: no-store` on all API responses.
 - **Docs page:** strict CSP (no inline scripts/styles, `frame-ancestors 'none'`); the preview shows the SVG as an `<img>` (scripts never run in images) and error text is set via `textContent`.
+- **Domain:** `.dev` is HSTS-preloaded (browsers only ever use HTTPS), DNSSEC is on, TLS 1.2+ only. The domain sends no email, and null MX, SPF `-all`, DMARC `p=reject` and an empty DKIM record tell receivers to reject anything that claims to come from it.
 - **Small dependency surface:** `hono` and `swissqrbill` only at runtime.
 
 Note: `wrangler.jsonc` aliases `svg-engine` to its pure-JS build. Without it, Wrangler bundles the browser build, which needs a DOM and fails on Workers.
@@ -46,4 +47,4 @@ npx wrangler login
 npm run deploy
 ```
 
-Optional afterwards: add a custom domain in the Cloudflare dashboard (Workers → swiss-qrbill-api → Settings → Domains & Routes).
+The Worker is served only on its custom domain (`routes` in `wrangler.jsonc`); the workers.dev address is disabled.
