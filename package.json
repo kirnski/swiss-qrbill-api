@@ -1,0 +1,24 @@
+{
+  "name": "swiss-qrbill-api",
+  "version": "1.0.0",
+  "description": "Free, stateless API that generates Swiss QR-bill payment slips (SVG). Runs on Cloudflare Workers.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "hono": "^5.0.3",
+    "swissqrbill": "^4.4.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

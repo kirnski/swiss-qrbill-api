@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "swiss-qrbill-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Privacy: no request logs or traces are kept by Cloudflare for this Worker.
+  "observability": { "enabled": false },
+  // svg-engine's "browser" build needs a DOM, which Workers don't have.
+  // Use its pure-JS build (the one that escapes user text when serialising).
+  "alias": { "svg-engine": "./node_modules/svg-engine/lib/node/esm/index.js" },
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      // Any integer unique within your Cloudflare account.
+      "namespace_id": "4711",
+      // 60 requests per minute per IP (per Cloudflare location).
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ]
+}
