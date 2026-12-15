@@ -3,12 +3,12 @@
 A small, free, open-source API that turns invoice data (JSON) into the Swiss QR-bill payment part (SVG). Runs on Cloudflare Workers.
 
 ```bash
-curl -X POST https://swissqr.dev/v1/qrbill \
+curl -X POST https://api.swissqr.dev/v1/qrbill \
   -H "Content-Type: application/json" -o qr-bill.svg \
   -d '{"currency":"CHF","amount":450,"creditor":{"account":"CH93 0076 2011 6238 5295 7","name":"Muster AG","address":"Musterstrasse","buildingNumber":"7","zip":"3011","city":"Bern","country":"CH"},"message":"Invoice 2026-042"}'
 ```
 
-Live at **https://swissqr.dev**, with the full field reference and a "try it" form.
+Website: **https://swissqr.dev**. API, field reference and "try it" form: **https://api.swissqr.dev**.
 
 ## Endpoints
 
@@ -17,6 +17,11 @@ Live at **https://swissqr.dev**, with the full field reference and a "try it" fo
 | `POST /v1/qrbill` | `image/svg+xml`, the 210 × 105 mm payment part |
 | `POST /v1/validate` | `{ valid, accountType, referenceType }` |
 | `GET /` | Docs + try-it page |
+| `POST /mcp` | Remote MCP server (Streamable HTTP, stateless) with the tools `create_qr_bill` and `validate_qr_bill` |
+
+## MCP
+
+Add `https://api.swissqr.dev/mcp` as a remote MCP server / custom connector in Claude, ChatGPT, Cursor or any MCP client. No sign-in. The tools use the same validation, limits and privacy rules as the REST API.
 
 ## Security design
 
@@ -27,7 +32,7 @@ Live at **https://swissqr.dev**, with the full field reference and a "try it" fo
 - **No leaks:** errors return clear validation messages, never stack traces or internals. `Cache-Control: no-store` on all API responses.
 - **Docs page:** strict CSP (no inline scripts/styles, `frame-ancestors 'none'`); the preview shows the SVG as an `<img>` (scripts never run in images) and error text is set via `textContent`.
 - **Domain:** `.dev` is HSTS-preloaded (browsers only ever use HTTPS), DNSSEC is on, TLS 1.2+ only. The domain sends no email, and null MX, SPF `-all`, DMARC `p=reject` and an empty DKIM record tell receivers to reject anything that claims to come from it.
-- **Small dependency surface:** `hono` and `swissqrbill` only at runtime.
+- **Small dependency surface:** `hono`, `swissqrbill`, and for `/mcp` the official MCP SDK with `zod`.
 
 Note: `wrangler.jsonc` aliases `svg-engine` to its pure-JS build. Without it, Wrangler bundles the browser build, which needs a DOM and fails on Workers.
 
@@ -35,7 +40,7 @@ Note: `wrangler.jsonc` aliases `svg-engine` to its pure-JS build. Without it, Wr
 
 ```bash
 npm install
-npm test           # 32 tests incl. injection, limits, rate limiting
+npm test           # 41 tests incl. injection, limits, rate limiting, MCP
 npm run typecheck
 npm run dev        # http://localhost:8787
 ```

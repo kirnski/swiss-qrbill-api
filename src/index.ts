@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
@@ -7,12 +7,15 @@ import { ValidationError } from "swissqrbill/errors";
 import { getReferenceType, isQRIBAN } from "swissqrbill/utils";
 import { InputError, parseRequest } from "./validate";
 import { DOCS_CSS, DOCS_HTML, DOCS_JS } from "./docs";
+import { handleMcp } from "./mcp";
+import { optimizeSvg } from "./optimize";
 
 export interface Env {
   RATE_LIMITER?: RateLimit;
 }
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_MCP_BODY_BYTES = 32 * 1024; // JSON-RPC envelope around the same bill data
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -27,18 +30,19 @@ const baseHeaders = {
   referrerPolicy: "no-referrer",
 } as const;
 
-app.use(
-  "/v1/*",
-  secureHeaders({
-    ...baseHeaders,
-    contentSecurityPolicy: { defaultSrc: ["'none'"], styleSrc: ["'unsafe-inline'"], frameAncestors: ["'none'"], sandbox: [] },
-  }),
-);
+const apiHeaders = secureHeaders({
+  ...baseHeaders,
+  contentSecurityPolicy: { defaultSrc: ["'none'"], styleSrc: ["'unsafe-inline'"], frameAncestors: ["'none'"], sandbox: [] },
+});
+const isApi = (path: string) => path.startsWith("/v1/") || path === "/mcp";
+
+app.use("/v1/*", apiHeaders);
+app.use("/mcp", apiHeaders);
 
 app.use(
   "*",
   async (c, next) => {
-    if (c.req.path.startsWith("/v1/")) return next();
+    if (isApi(c.req.path)) return next();
     return secureHeaders({
       ...baseHeaders,
       contentSecurityPolicy: {
@@ -63,7 +67,18 @@ app.use(
   cors({ origin: "*", allowMethods: ["POST", "OPTIONS"], allowHeaders: ["Content-Type"], maxAge: 86400 }),
 );
 
-app.use("/v1/*", async (c, next) => {
+app.use(
+  "/mcp",
+  cors({
+    origin: "*",
+    allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Accept", "Mcp-Session-Id", "Mcp-Protocol-Version", "Last-Event-ID"],
+    exposeHeaders: ["Mcp-Session-Id"],
+    maxAge: 86400,
+  }),
+);
+
+const rateLimit: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   if (c.req.method === "OPTIONS") return next();
   if (c.env?.RATE_LIMITER) {
     const ip = c.req.header("CF-Connecting-IP") ?? "unknown";
@@ -75,13 +90,22 @@ app.use("/v1/*", async (c, next) => {
   }
   c.header("Cache-Control", "no-store"); // responses contain personal data
   await next();
-});
+};
+app.use("/v1/*", rateLimit);
+app.use("/mcp", rateLimit);
 
 app.use(
   "/v1/*",
   bodyLimit({
     maxSize: MAX_BODY_BYTES,
     onError: (c) => c.json({ error: "payload_too_large", message: `Request body must be at most ${MAX_BODY_BYTES} bytes.` }, 413),
+  }),
+);
+app.use(
+  "/mcp",
+  bodyLimit({
+    maxSize: MAX_MCP_BODY_BYTES,
+    onError: (c) => c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Request body must be at most ${MAX_MCP_BODY_BYTES} bytes.` } }, 413),
   }),
 );
 
@@ -109,7 +133,7 @@ function buildBill(body: unknown): SwissQRBill {
 // POST /v1/qrbill → SVG payment part
 app.post("/v1/qrbill", async (c) => {
   const bill = buildBill(await readJson(c.req.raw));
-  return c.body(bill.toString(), 200, {
+  return c.body(optimizeSvg(bill.toString()), 200, {
     "Content-Type": "image/svg+xml; charset=utf-8",
     "Content-Disposition": 'inline; filename="qr-bill.svg"',
   });
@@ -125,6 +149,9 @@ app.post("/v1/validate", async (c) => {
     referenceType: getReferenceType(data.reference),
   });
 });
+
+// MCP endpoint for AI assistants (stateless Streamable HTTP)
+app.all("/mcp", (c) => handleMcp(c.req.raw));
 
 // ---------------------------------------------------------------------------
 // Docs page (static, no user data)

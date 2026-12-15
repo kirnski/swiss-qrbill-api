@@ -62,7 +62,7 @@ export const DOCS_HTML = `<!DOCTYPE html>
   <h2>API</h2>
   <h3><code>POST /v1/qrbill</code></h3>
   <p>Returns the payment part (210 × 105 mm) as <code>image/svg+xml</code>.</p>
-  <pre><code>curl -X POST https://swissqr.dev/v1/qrbill \\
+  <pre><code>curl -X POST https://api.swissqr.dev/v1/qrbill \\
   -H "Content-Type: application/json" \\
   -o qr-bill.svg \\
   -d '{
@@ -84,6 +84,9 @@ export const DOCS_HTML = `<!DOCTYPE html>
   }'</code></pre>
   <h3><code>POST /v1/validate</code></h3>
   <p>Same body. Returns <code>{"valid": true, "accountType": "IBAN", "referenceType": "NON"}</code> or an error.</p>
+
+  <h3>MCP for AI assistants</h3>
+  <p>The same service is available as a remote MCP server at <code>https://api.swissqr.dev/mcp</code> (Streamable HTTP, no sign-in). It offers two tools: <code>create_qr_bill</code> returns the payment part as an SVG file, <code>validate_qr_bill</code> checks the data. Add it as a custom connector in Claude, ChatGPT or any MCP client.</p>
 
   <h3>Fields</h3>
   <table>
