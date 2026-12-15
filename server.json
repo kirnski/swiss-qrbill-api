@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.swissqr/qr-bill",
+  "title": "Swiss QR-bill",
+  "description": "Create and validate Swiss QR-bill payment slips (QR-Rechnung) as SVG. Free, no sign-in.",
+  "version": "1.0.0",
+  "websiteUrl": "https://swissqr.dev",
+  "repository": {
+    "url": "https://github.com/kirnski/swiss-qrbill-api",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.swissqr.dev/mcp"
+    }
+  ]
+}
