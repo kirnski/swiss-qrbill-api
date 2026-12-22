@@ -12,7 +12,7 @@
   "type": "module",
   "private": true,
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.5.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "hono": "^5.0.3",
     "swissqrbill": "^4.4.4",
     "zod": "^4.6.7"
